@@ -81,6 +81,7 @@ class Settings(BaseSettings):
             if origin.strip()
         ]
         default_origins = (
+            "https://staffflow-blond.vercel.app",
             "https://staffflow-git-main-askar2005s-projects.vercel.app",
             "http://localhost:5173",
             "http://127.0.0.1:5173",

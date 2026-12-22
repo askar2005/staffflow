@@ -47,10 +47,15 @@ class Settings(BaseSettings):
     @property
     def normalized_database_url(self) -> str:
         """
-        Safely normalize DATABASE_URL when a password contains an unescaped '@'.
-        Example: postgresql+psycopg://user:pass@123@localhost:5432/db -> escapes the first '@'.
+        Normalize DATABASE_URL for SQLAlchemy + psycopg3 and escape unescaped '@' in passwords.
+        Render PostgreSQL provides postgres:// or postgresql:// URLs; map them to postgresql+psycopg://.
         """
-        url = self.DATABASE_URL
+        url = self.DATABASE_URL.strip()
+        if url.startswith("postgres://"):
+            url = "postgresql+psycopg://" + url[len("postgres://") :]
+        elif url.startswith("postgresql://"):
+            url = "postgresql+psycopg://" + url[len("postgresql://") :]
+
         if "://" not in url or "@" not in url:
             return url
         scheme, rest = url.split("://", 1)
@@ -67,6 +72,18 @@ class Settings(BaseSettings):
             safe_password = quote(password, safe="")
             return f"{scheme}://{user}:{safe_password}@{host}{path_part}"
         return url
+
+    @property
+    def cors_origins(self) -> list[str]:
+        origins = [
+            origin.strip().rstrip("/")
+            for origin in self.FRONTEND_URL.split(",")
+            if origin.strip()
+        ]
+        for local_origin in ("http://localhost:5173", "http://127.0.0.1:5173"):
+            if local_origin not in origins:
+                origins.append(local_origin)
+        return origins
 
 
 @lru_cache

@@ -80,9 +80,14 @@ class Settings(BaseSettings):
             for origin in self.FRONTEND_URL.split(",")
             if origin.strip()
         ]
-        for local_origin in ("http://localhost:5173", "http://127.0.0.1:5173"):
-            if local_origin not in origins:
-                origins.append(local_origin)
+        default_origins = (
+            "https://staffflow-git-main-askar2005s-projects.vercel.app",
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+        )
+        for origin in default_origins:
+            if origin not in origins:
+                origins.append(origin)
         return origins
 
 

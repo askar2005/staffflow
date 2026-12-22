@@ -3,8 +3,15 @@ import type { ApiErrorPayload } from '@/types/api'
 
 const TOKEN_STORAGE_KEY = 'staffflow_access_token'
 
-export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || 'http://localhost:8000/api/v1'
+function resolveApiBaseUrl(): string {
+  const raw = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '')
+  if (!raw) {
+    return 'http://localhost:8000/api/v1'
+  }
+  return raw.endsWith('/api/v1') ? raw : `${raw}/api/v1`
+}
+
+export const API_BASE_URL = resolveApiBaseUrl()
 
 export function getStoredToken(): string | null {
   return localStorage.getItem(TOKEN_STORAGE_KEY)

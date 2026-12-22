@@ -4,6 +4,7 @@ from app.api.v1 import (
     academic_config,
     academic_years,
     auth,
+    bulk_import,
     class_reporting,
     dashboard,
     departments,
@@ -22,6 +23,7 @@ from app.api.v1 import (
 
 api_router = APIRouter()
 api_router.include_router(auth.router)
+api_router.include_router(bulk_import.router)
 api_router.include_router(dashboard.router)
 api_router.include_router(academic_years.router)
 api_router.include_router(semesters.router)

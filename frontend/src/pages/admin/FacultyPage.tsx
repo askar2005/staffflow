@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Edit2, Eye, Plus, Power, Trash2 } from 'lucide-react'
+import { Edit2, Eye, FileSpreadsheet, Plus, Power, Trash2 } from 'lucide-react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
+import { BulkImportModal } from '@/components/admin/BulkImportModal'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
 import { FilterPanel } from '@/components/common/FilterPanel'
@@ -72,6 +73,7 @@ export function FacultyPage() {
   const pageSize = 10
 
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [excelImportOpen, setExcelImportOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [statusTarget, setStatusTarget] = useState<FacultyListItem | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<FacultyListItem | null>(null)
@@ -439,16 +441,22 @@ export function FacultyPage() {
         description="Provision faculty accounts, manage qualifications, subject eligibility, and workload limits."
         breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Faculty' }]}
         actions={
-          <Button
-            variant="primary"
-            onClick={() => {
-              setEditingId(null)
-              setDialogOpen(true)
-            }}
-          >
-            <Plus className="h-4 w-4" />
-            Add Faculty
-          </Button>
+          <>
+            <Button variant="outline" onClick={() => setExcelImportOpen(true)}>
+              <FileSpreadsheet className="h-4 w-4" />
+              Import from Excel
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setEditingId(null)
+                setDialogOpen(true)
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              Add Faculty
+            </Button>
+          </>
         }
       />
 
@@ -891,6 +899,12 @@ export function FacultyPage() {
         }
         confirmLabel="Delete"
         isLoading={deleteMutation.isPending}
+      />
+
+      <BulkImportModal
+        open={excelImportOpen}
+        onClose={() => setExcelImportOpen(false)}
+        defaultImportType="faculty"
       />
     </div>
   )

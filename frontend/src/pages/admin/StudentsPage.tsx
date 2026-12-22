@@ -14,6 +14,7 @@ import {
 import { useForm, useWatch } from 'react-hook-form'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
+import { BulkImportModal } from '@/components/admin/BulkImportModal'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { DataTable, type DataTableColumn } from '@/components/common/DataTable'
 import { FilterPanel } from '@/components/common/FilterPanel'
@@ -75,6 +76,7 @@ export function StudentsPage() {
   const [deleteTarget, setDeleteTarget] = useState<StudentListItem | null>(null)
 
   const [csvOpen, setCsvOpen] = useState(false)
+  const [excelImportOpen, setExcelImportOpen] = useState(false)
   const [csvText, setCsvText] = useState('')
   const [csvFileName, setCsvFileName] = useState('')
   const [csvDefaultPassword, setCsvDefaultPassword] = useState('')
@@ -443,6 +445,10 @@ export function StudentsPage() {
             >
               <Upload className="h-4 w-4" />
               Bulk Import CSV
+            </Button>
+            <Button variant="outline" onClick={() => setExcelImportOpen(true)}>
+              <FileSpreadsheet className="h-4 w-4" />
+              Import from Excel
             </Button>
             <Button
               variant="primary"
@@ -916,6 +922,12 @@ export function StudentsPage() {
         }
         confirmLabel="Delete"
         isLoading={deleteMutation.isPending}
+      />
+
+      <BulkImportModal
+        open={excelImportOpen}
+        onClose={() => setExcelImportOpen(false)}
+        defaultImportType="students"
       />
     </div>
   )

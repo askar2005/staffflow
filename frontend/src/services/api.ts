@@ -30,7 +30,7 @@ export const apiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 15000,
+  timeout: 60000,
 })
 
 apiClient.interceptors.request.use((config) => {
@@ -43,8 +43,20 @@ apiClient.interceptors.request.use((config) => {
 
 apiClient.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<ApiErrorPayload>) => {
-    const requestUrl = error.config?.url || ''
+  async (error: AxiosError<ApiErrorPayload>) => {
+    const config = error.config as (typeof error.config & { _retried?: boolean }) | undefined
+    if (
+      !error.response &&
+      config &&
+      config.method?.toLowerCase() === 'get' &&
+      !config._retried
+    ) {
+      config._retried = true
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      return apiClient.request(config)
+    }
+
+    const requestUrl = config?.url || ''
     if (error.response?.status === 401 && !requestUrl.includes('/auth/login')) {
       clearStoredToken()
       window.dispatchEvent(new CustomEvent('staffflow:unauthorized'))
@@ -70,6 +82,9 @@ export function extractApiErrorMessage(
         }
       }
       return payload.error.message
+    }
+    if (error.code === 'ECONNABORTED' || error.message?.toLowerCase().includes('timeout')) {
+      return 'Server is waking up or taking longer than expected. Please try again in a few seconds.'
     }
     if (error.message) {
       return error.message

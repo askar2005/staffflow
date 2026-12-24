@@ -33,19 +33,19 @@ export interface SubjectEligibilityFormInput {
 export interface CreateFacultyPayload {
   staff_id: string
   full_name: string
-  email: string
-  phone: string
+  email?: string
+  phone?: string
   department_id: string
   designation: string
   employment_status: EmploymentStatus
   max_weekly_workload: number
-  password: string
+  password?: string
   is_active: boolean
-  qualifications: QualificationFormInput[]
+  qualifications?: QualificationFormInput[]
   subject_eligibilities: SubjectEligibilityFormInput[]
 }
 
-export type UpdateFacultyPayload = Omit<CreateFacultyPayload, 'password' | 'is_active'>
+export type UpdateFacultyPayload = Partial<Omit<CreateFacultyPayload, 'password' | 'is_active'>>
 
 export const facultyService = {
   async list(params: FacultyFilters): Promise<PaginatedResponse<FacultyListItem>> {

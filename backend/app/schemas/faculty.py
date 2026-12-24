@@ -29,15 +29,15 @@ class SubjectEligibilityInput(BaseModel):
 class FacultyCreate(BaseModel):
     staff_id: str = Field(..., min_length=2, max_length=40)
     full_name: str = Field(..., min_length=2, max_length=150)
-    email: EmailStr
-    phone: str = Field(..., min_length=6, max_length=30)
+    email: EmailStr | None = None
+    phone: str | None = Field(default=None, max_length=30)
     department_id: uuid.UUID
     designation: str = Field(..., min_length=2, max_length=100)
     employment_status: EmploymentStatus = EmploymentStatus.PERMANENT
     max_weekly_workload: int = Field(default=18, ge=1, le=45)
-    password: str = Field(..., min_length=8, max_length=128)
+    password: str | None = Field(default=None, min_length=8, max_length=128)
     is_active: bool = True
-    qualifications: list[QualificationInput] = Field(..., min_length=1)
+    qualifications: list[QualificationInput] = []
     subject_eligibilities: list[SubjectEligibilityInput] = []
 
     @field_validator("staff_id")

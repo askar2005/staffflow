@@ -24,14 +24,6 @@ import { departmentService } from '@/services/departmentService'
 import { facultyService } from '@/services/facultyService'
 import type { EmploymentStatus, FacultyListItem } from '@/types/api'
 
-const qualificationSchema = z.object({
-  qualification: z.string().min(2, 'Qualification is required').max(120),
-  specialization: z.string().min(2, 'Specialisation is required').max(150),
-  institution: z.string().max(200).optional(),
-  year_of_passing: z.string().optional(),
-  is_primary: z.boolean(),
-})
-
 const subjectSchema = z.object({
   subject_code: z.string().min(2, 'Subject code is required').max(30),
   subject_name: z.string().min(2, 'Subject name is required').max(150),
@@ -41,14 +33,10 @@ const subjectSchema = z.object({
 const facultyFormSchema = z.object({
   staff_id: z.string().min(2, 'Staff ID is required').max(40),
   full_name: z.string().min(2, 'Full name is required').max(150),
-  email: z.string().email('Enter a valid email address'),
-  phone: z.string().min(6, 'Phone number is required').max(30),
   department_id: z.string().min(1, 'Department is required'),
   designation: z.string().min(2, 'Designation is required').max(100),
   employment_status: z.enum(['PERMANENT', 'CONTRACT', 'VISITING', 'ON_PROBATION']),
   max_weekly_workload: z.number().int().min(1).max(45),
-  password: z.string().optional(),
-  qualifications: z.array(qualificationSchema).min(1, 'At least one qualification is required'),
   subject_eligibilities: z.array(subjectSchema),
 })
 
@@ -108,38 +96,19 @@ export function FacultyPage() {
     control,
     handleSubmit,
     reset,
-    setError,
     formState: { errors },
   } = useForm<FacultyFormValues>({
     resolver: zodResolver(facultyFormSchema),
     defaultValues: {
       staff_id: '',
       full_name: '',
-      email: '',
-      phone: '',
       department_id: '',
       designation: '',
       employment_status: 'PERMANENT',
       max_weekly_workload: 18,
-      password: '',
-      qualifications: [
-        {
-          qualification: '',
-          specialization: '',
-          institution: '',
-          year_of_passing: '',
-          is_primary: true,
-        },
-      ],
       subject_eligibilities: [],
     },
   })
-
-  const {
-    fields: qualFields,
-    append: appendQual,
-    remove: removeQual,
-  } = useFieldArray({ control, name: 'qualifications' })
 
   const {
     fields: subjFields,
@@ -152,22 +121,10 @@ export function FacultyPage() {
       reset({
         staff_id: '',
         full_name: '',
-        email: '',
-        phone: '',
         department_id: departments[0]?.id ?? '',
         designation: '',
         employment_status: 'PERMANENT',
         max_weekly_workload: 18,
-        password: '',
-        qualifications: [
-          {
-            qualification: '',
-            specialization: '',
-            institution: '',
-            year_of_passing: '',
-            is_primary: true,
-          },
-        ],
         subject_eligibilities: [],
       })
       return
@@ -178,31 +135,10 @@ export function FacultyPage() {
     reset({
       staff_id: editingDetail.staff_id,
       full_name: editingDetail.full_name,
-      email: editingDetail.email,
-      phone: editingDetail.phone,
       department_id: editingDetail.department_id,
       designation: editingDetail.designation,
       employment_status: editingDetail.employment_status,
       max_weekly_workload: editingDetail.max_weekly_workload,
-      password: '',
-      qualifications:
-        editingDetail.qualifications.length > 0
-          ? editingDetail.qualifications.map((q) => ({
-              qualification: q.qualification,
-              specialization: q.specialization,
-              institution: q.institution || '',
-              year_of_passing: q.year_of_passing ? String(q.year_of_passing) : '',
-              is_primary: q.is_primary,
-            }))
-          : [
-              {
-                qualification: '',
-                specialization: '',
-                institution: '',
-                year_of_passing: '',
-                is_primary: true,
-              },
-            ],
       subject_eligibilities: editingDetail.subject_eligibilities.map((s) => ({
         subject_code: s.subject_code,
         subject_name: s.subject_name,
@@ -213,13 +149,6 @@ export function FacultyPage() {
 
   const saveMutation = useMutation({
     mutationFn: (values: FacultyFormValues) => {
-      const normalizedQuals = values.qualifications.map((q, idx) => ({
-        qualification: q.qualification.trim(),
-        specialization: q.specialization.trim(),
-        institution: q.institution?.trim() || null,
-        year_of_passing: q.year_of_passing ? Number(q.year_of_passing) : null,
-        is_primary: idx === 0 ? true : q.is_primary,
-      }))
       const normalizedSubjs = values.subject_eligibilities.map((s) => ({
         subject_code: s.subject_code.trim().toUpperCase(),
         subject_name: s.subject_name.trim(),
@@ -230,13 +159,10 @@ export function FacultyPage() {
         return facultyService.update(editingId, {
           staff_id: values.staff_id.trim().toUpperCase(),
           full_name: values.full_name.trim(),
-          email: values.email.trim(),
-          phone: values.phone.trim(),
           department_id: values.department_id,
           designation: values.designation.trim(),
           employment_status: values.employment_status,
           max_weekly_workload: values.max_weekly_workload,
-          qualifications: normalizedQuals,
           subject_eligibilities: normalizedSubjs,
         })
       }
@@ -244,15 +170,11 @@ export function FacultyPage() {
       return facultyService.create({
         staff_id: values.staff_id.trim().toUpperCase(),
         full_name: values.full_name.trim(),
-        email: values.email.trim(),
-        phone: values.phone.trim(),
         department_id: values.department_id,
         designation: values.designation.trim(),
         employment_status: values.employment_status,
         max_weekly_workload: values.max_weekly_workload,
-        password: values.password || '',
         is_active: true,
-        qualifications: normalizedQuals,
         subject_eligibilities: normalizedSubjs,
       })
     },
@@ -319,13 +241,6 @@ export function FacultyPage() {
   })
 
   const onSubmit = (values: FacultyFormValues) => {
-    if (!editingId && (!values.password || values.password.length < 8)) {
-      setError('password', {
-        type: 'manual',
-        message: 'Initial password must be at least 8 characters',
-      })
-      return
-    }
     saveMutation.mutate(values)
   }
 
@@ -593,23 +508,6 @@ export function FacultyPage() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="fac-email">Institutional Email</Label>
-              <Input id="fac-email" type="email" {...register('email')} />
-              {errors.email && (
-                <p className="text-xs text-[#DC2626]">{errors.email.message}</p>
-              )}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="fac-phone">Phone Number</Label>
-              <Input id="fac-phone" placeholder="+91-9876543210" {...register('phone')} />
-              {errors.phone && (
-                <p className="text-xs text-[#DC2626]">{errors.phone.message}</p>
-              )}
-            </div>
-          </div>
-
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-1.5 lg:col-span-2">
               <Label htmlFor="fac-dept">Department</Label>
@@ -653,116 +551,14 @@ export function FacultyPage() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="fac-emp-status">Employment Status</Label>
-              <Select id="fac-emp-status" {...register('employment_status')}>
-                <option value="PERMANENT">Permanent</option>
-                <option value="CONTRACT">Contract</option>
-                <option value="VISITING">Visiting</option>
-                <option value="ON_PROBATION">On Probation</option>
-              </Select>
-            </div>
-            {!editingId && (
-              <div className="space-y-1.5">
-                <Label htmlFor="fac-password">Initial Account Password</Label>
-                <Input
-                  id="fac-password"
-                  type="password"
-                  placeholder="Min 8 characters"
-                  {...register('password')}
-                />
-                {errors.password && (
-                  <p className="text-xs text-[#DC2626]">{errors.password.message}</p>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Qualifications */}
-          <div className="space-y-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold text-[#172033]">
-                  Educational Qualifications & Specialisation
-                </p>
-                <p className="text-[11px] text-[#64748B]">
-                  First entry is treated as the primary academic qualification.
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  appendQual({
-                    qualification: '',
-                    specialization: '',
-                    institution: '',
-                    year_of_passing: '',
-                    is_primary: false,
-                  })
-                }
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add Qualification
-              </Button>
-            </div>
-
-            {qualFields.map((field, index) => (
-              <div
-                key={field.id}
-                className="grid gap-3 rounded-lg border border-[#E2E8F0] bg-white p-3 sm:grid-cols-12"
-              >
-                <div className="space-y-1 sm:col-span-3">
-                  <Label>Qualification</Label>
-                  <Input
-                    placeholder="Ph.D. / M.Tech"
-                    {...register(`qualifications.${index}.qualification`)}
-                  />
-                </div>
-                <div className="space-y-1 sm:col-span-4">
-                  <Label>Specialisation</Label>
-                  <Input
-                    placeholder="Data Science"
-                    {...register(`qualifications.${index}.specialization`)}
-                  />
-                </div>
-                <div className="space-y-1 sm:col-span-3">
-                  <Label>Institution</Label>
-                  <Input
-                    placeholder="Optional"
-                    {...register(`qualifications.${index}.institution`)}
-                  />
-                </div>
-                <div className="flex items-end gap-1 sm:col-span-2">
-                  <div className="flex-1 space-y-1">
-                    <Label>Year</Label>
-                    <Input
-                      type="number"
-                      placeholder="2020"
-                      {...register(`qualifications.${index}.year_of_passing`)}
-                    />
-                  </div>
-                  {qualFields.length > 1 && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => removeQual(index)}
-                      aria-label="Remove qualification"
-                    >
-                      <Trash2 className="h-4 w-4 text-[#DC2626]" />
-                    </Button>
-                  )}
-                </div>
-              </div>
-            ))}
-            {errors.qualifications && (
-              <p className="text-xs text-[#DC2626]">
-                Please complete all required qualification and specialisation fields.
-              </p>
-            )}
+          <div className="space-y-1.5 sm:max-w-xs">
+            <Label htmlFor="fac-emp-status">Employment Status</Label>
+            <Select id="fac-emp-status" {...register('employment_status')}>
+              <option value="PERMANENT">Permanent</option>
+              <option value="CONTRACT">Contract</option>
+              <option value="VISITING">Visiting</option>
+              <option value="ON_PROBATION">On Probation</option>
+            </Select>
           </div>
 
           {/* Subject Eligibilities */}

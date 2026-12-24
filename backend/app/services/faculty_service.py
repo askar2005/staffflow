@@ -1,3 +1,5 @@
+import re
+import secrets
 import uuid
 
 from sqlalchemy import func, select
@@ -121,14 +123,38 @@ class FacultyService:
         payload: FacultyCreate,
         actor: User,
     ) -> FacultyDetailOut:
-        normalized_email = payload.email.strip().lower()
         if self.repo.get_by_staff_id(db, payload.staff_id) is not None:
             raise ConflictError(f"Staff ID '{payload.staff_id}' is already assigned.")
-        if (
-            self.user_repo.get_by_email(db, normalized_email) is not None
-            or self.repo.get_by_email(db, normalized_email) is not None
-        ):
-            raise ConflictError(f"Email '{normalized_email}' is already registered.")
+
+        if payload.email:
+            normalized_email = payload.email.strip().lower()
+            if (
+                self.user_repo.get_by_email(db, normalized_email) is not None
+                or self.repo.get_by_email(db, normalized_email) is not None
+            ):
+                raise ConflictError(f"Email '{normalized_email}' is already registered.")
+        else:
+            slug = re.sub(r"[^a-z0-9]+", "", payload.staff_id.lower()) or "faculty"
+            candidate = f"{slug}@faculty.staffflow.local"
+            suffix = 1
+            while (
+                self.user_repo.get_by_email(db, candidate) is not None
+                or self.repo.get_by_email(db, candidate) is not None
+            ):
+                suffix += 1
+                candidate = f"{slug}{suffix}@faculty.staffflow.local"
+            normalized_email = candidate
+
+        phone_value = (
+            payload.phone.strip()
+            if payload.phone and payload.phone.strip()
+            else "Not Provided"
+        )
+        raw_password = (
+            payload.password
+            if payload.password
+            else secrets.token_urlsafe(16)
+        )
 
         department = self.dept_repo.get_by_id(db, payload.department_id)
         if department is None:
@@ -148,7 +174,7 @@ class FacultyService:
             db,
             email=normalized_email,
             full_name=payload.full_name,
-            password_hash=hash_password(payload.password),
+            password_hash=hash_password(raw_password),
             role=UserRole.FACULTY,
             is_active=payload.is_active,
         )
@@ -159,7 +185,7 @@ class FacultyService:
             staff_id=payload.staff_id,
             full_name=payload.full_name.strip(),
             email=normalized_email,
-            phone=payload.phone.strip(),
+            phone=phone_value,
             designation=payload.designation.strip(),
             employment_status=payload.employment_status,
             max_weekly_workload=payload.max_weekly_workload,

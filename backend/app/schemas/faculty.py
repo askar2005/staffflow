@@ -75,7 +75,7 @@ class FacultyListItemOut(BaseModel):
     user_id: uuid.UUID
     staff_id: str
     full_name: str
-    email: EmailStr
+    email: str
     phone: str
     department_id: uuid.UUID
     department_code: str

@@ -101,3 +101,41 @@ def test_faculty_provision_edit_filter_and_deactivation(
         },
     )
     assert blocked_login.status_code == 403
+
+
+def test_faculty_provision_without_optional_contact_and_qualifications(
+    client: TestClient,
+    hod_user: User,
+    seed_academic_context: dict,
+) -> None:
+    headers = auth_headers(hod_user)
+    dept_id = str(seed_academic_context["department"].id)
+
+    create_res = client.post(
+        "/api/v1/faculty",
+        headers=headers,
+        json={
+            "staff_id": "101",
+            "full_name": "Dr. P. Elamparithi",
+            "department_id": dept_id,
+            "designation": "HoD/CSE",
+            "employment_status": "PERMANENT",
+            "max_weekly_workload": 14,
+            "is_active": True,
+            "subject_eligibilities": [
+                {
+                    "subject_code": "CCS354",
+                    "subject_name": "Network Security",
+                    "semester_number": 6,
+                }
+            ],
+        },
+    )
+    assert create_res.status_code == 201, create_res.text
+    created = create_res.json()
+    assert created["staff_id"] == "101"
+    assert created["email"] == "101@faculty.staffflow.edu"
+
+    list_res = client.get("/api/v1/faculty?page=1&page_size=10", headers=headers)
+    assert list_res.status_code == 200, list_res.text
+    assert any(item["staff_id"] == "101" for item in list_res.json()["items"])

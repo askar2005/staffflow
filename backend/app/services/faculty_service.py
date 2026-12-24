@@ -135,14 +135,14 @@ class FacultyService:
                 raise ConflictError(f"Email '{normalized_email}' is already registered.")
         else:
             slug = re.sub(r"[^a-z0-9]+", "", payload.staff_id.lower()) or "faculty"
-            candidate = f"{slug}@faculty.staffflow.local"
+            candidate = f"{slug}@faculty.staffflow.edu"
             suffix = 1
             while (
                 self.user_repo.get_by_email(db, candidate) is not None
                 or self.repo.get_by_email(db, candidate) is not None
             ):
                 suffix += 1
-                candidate = f"{slug}{suffix}@faculty.staffflow.local"
+                candidate = f"{slug}{suffix}@faculty.staffflow.edu"
             normalized_email = candidate
 
         phone_value = (

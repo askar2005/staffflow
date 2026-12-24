@@ -96,6 +96,7 @@ export function FacultyPage() {
     control,
     handleSubmit,
     reset,
+    setError,
     formState: { errors },
   } = useForm<FacultyFormValues>({
     resolver: zodResolver(facultyFormSchema),
@@ -190,10 +191,14 @@ export function FacultyPage() {
       setEditingId(null)
     },
     onError: (err) => {
+      const message = extractApiErrorMessage(err)
+      if (message.toLowerCase().includes('staff id')) {
+        setError('staff_id', { type: 'server', message })
+      }
       showToast({
         variant: 'error',
         title: 'Unable to save faculty member',
-        description: extractApiErrorMessage(err),
+        description: message,
       })
     },
   })
@@ -641,6 +646,7 @@ export function FacultyPage() {
 
           <div className="flex justify-end gap-2.5 pt-2">
             <Button
+              type="button"
               variant="outline"
               onClick={() => {
                 setDialogOpen(false)
